@@ -31,23 +31,52 @@ return {
       local cmp = require("cmp")
       local defaults = require("cmp.config.default")()
 
+      -- On the command line, the first Tab opens the menu and inserts the first
+      -- match, like the native wildmenu; preselecting would only highlight it.
+      local function cmdline_cycle(move)
+        return function()
+          if cmp.visible() then
+            move()
+          else
+            cmp.complete()
+            vim.schedule(function()
+              if cmp.visible() then
+                move()
+              end
+            end)
+          end
+        end
+      end
+      local cmdline = {
+        preselect = cmp.PreselectMode.None,
+        completion = { completeopt = "menu,menuone,noselect" },
+        mapping = cmp.mapping.preset.cmdline({
+          ["<Tab>"] = { c = cmdline_cycle(cmp.select_next_item) },
+          ["<S-Tab>"] = { c = cmdline_cycle(cmp.select_prev_item) },
+        }),
+      }
+
       -- search and help
-      cmp.setup.cmdline({ "/", "?" }, {
-        mapping = cmp.mapping.preset.cmdline(),
-        sources = {
-          { name = "buffer" },
-        },
-      })
+      cmp.setup.cmdline(
+        { "/", "?" },
+        vim.tbl_extend("force", cmdline, {
+          sources = {
+            { name = "buffer" },
+          },
+        })
+      )
 
       -- vim command line
-      cmp.setup.cmdline(":", {
-        mapping = cmp.mapping.preset.cmdline(),
-        sources = cmp.config.sources({
-          { name = "path" },
-        }, {
-          { name = "cmdline" },
-        }),
-      })
+      cmp.setup.cmdline(
+        ":",
+        vim.tbl_extend("force", cmdline, {
+          sources = cmp.config.sources({
+            { name = "path" },
+          }, {
+            { name = "cmdline" },
+          }),
+        })
+      )
 
       -- main setup
       return {
