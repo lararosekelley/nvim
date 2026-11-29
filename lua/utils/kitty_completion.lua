@@ -31,16 +31,11 @@ function M.attach(kitty)
     return argv
   end
 
-  kitty.execute_kitty_command = function(_, argv)
+  -- Validate a finished request, updating the backoff and warning once. `ok` is
+  -- false when vim.system could not spawn, with the error in `result`.
+  local function finish(argv, ok, result)
     -- Upstream's interactive commands assume strings, and update() JSON-decodes ls even on failure.
     local empty = argv[5] == "ls" and "[]" or ""
-    if not available() then
-      return empty
-    end
-
-    local ok, result = pcall(function()
-      return vim.system(argv, { text = true, timeout = 250 }):wait()
-    end)
     local valid = ok and result.code == 0
     if valid and argv[5] == "ls" then
       local decoded, data = pcall(vim.json.decode, result.stdout or "")
@@ -78,8 +73,97 @@ function M.attach(kitty)
     return result.stdout or ""
   end
 
-  -- Upstream calls get_text from a raw libuv timer; vim.system():wait() needs the main loop.
-  kitty.get_text = vim.schedule_wrap(kitty.get_text)
+  local system_opts = { text = true, timeout = 250 }
+
+  -- Upstream's user commands, such as select-window, need the answer inline.
+  kitty.execute_kitty_command = function(_, argv)
+    if not available() then
+      return argv[5] == "ls" and "[]" or ""
+    end
+
+    local ok, result = pcall(function()
+      return vim.system(argv, system_opts):wait()
+    end)
+    return finish(argv, ok, result)
+  end
+
+  -- The same request without blocking: `callback` gets the output on the main loop.
+  local function execute_async(argv, callback)
+    if not available() then
+      callback(argv[5] == "ls" and "[]" or "")
+      return
+    end
+
+    local ok, err = pcall(vim.system, argv, system_opts, function(result)
+      vim.schedule(function()
+        callback(finish(argv, true, result))
+      end)
+    end)
+    if not ok then
+      callback(finish(argv, false, err))
+    end
+  end
+
+  -- Upstream's update() and get_text(), which run on every BufEnter and completion
+  -- request, with their kitty calls made asynchronous.
+  kitty.update = function(self)
+    if not self:is_available() then
+      return
+    end
+    self.update_hold = true
+
+    execute_async(self:build_kitty_command("ls"), function(resp)
+      local OSWindow = require("cmp_kitty.os_window")
+      local ok, ls_data = pcall(vim.json.decode, resp)
+      local counter = 0
+
+      -- read one matching window per polling period
+      for _, os_win_data in ipairs(ok and ls_data or {}) do
+        local os_win = OSWindow.new(self.config, os_win_data)
+        if os_win:match() then
+          for tab in pairs(os_win.tabs.items) do
+            if tab:match() then
+              for window in pairs(tab.windows.items) do
+                if window:match() then
+                  counter = counter + 1
+                  vim.defer_fn(function()
+                    self:get_text(window.id)
+                  end, self.config.window_polling_period * counter)
+                end
+              end
+            end
+          end
+        end
+      end
+
+      self.items:check()
+    end)
+
+    vim.defer_fn(function()
+      self.update_hold = false
+    end, 1000 * self.config.min_update_restart_period)
+  end
+
+  kitty.get_text = function(self, wid)
+    local argv = self:build_kitty_command("get-text", { "--match", "id:" .. wid, "--extent", self.config.extent })
+
+    execute_async(argv, function(resp)
+      local Completions = require("cmp_kitty.completions")
+      local words = Completions.new()
+      words:set_item_lifetime(self.config.completion_item_lifetime)
+
+      for word in resp:gmatch("%S+") do
+        words:add({ label = word })
+      end
+
+      for _, item in pairs(words.items) do
+        local match = self.matcher:match(item.obj)
+        if match ~= nil then
+          self.items:add(match)
+        end
+      end
+    end)
+  end
 
   return reset
 end

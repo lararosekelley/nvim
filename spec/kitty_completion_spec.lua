@@ -1,7 +1,7 @@
 local completion = require("utils.kitty_completion")
 
 describe("Kitty completion connection guard", function()
-  local originals, environment, kitty, reset, now, response, calls, scheduled, notifications
+  local originals, environment, kitty, reset, now, response, calls, scheduled, notifications, deferred
 
   local function flush()
     local pending = scheduled
@@ -21,6 +21,7 @@ describe("Kitty completion connection guard", function()
       hrtime = vim.uv.hrtime,
       executable = vim.fn.executable,
       schedule = vim.schedule,
+      defer_fn = vim.defer_fn,
       notify = vim.notify,
     }
     environment = {
@@ -31,7 +32,7 @@ describe("Kitty completion connection guard", function()
     vim.env.TMUX = nil
     vim.env.KITTY_WINDOW_ID = "1"
     vim.env.KITTY_LISTEN_ON = "unix:@kitty-old"
-    now, calls, scheduled, notifications = 0, {}, {}, {}
+    now, calls, scheduled, notifications, deferred = 0, {}, {}, {}, {}
     response = { code = 1, stdout = "", stderr = "connect: connection refused" }
     vim.uv.hrtime = function()
       return now * 1e6
@@ -39,8 +40,14 @@ describe("Kitty completion connection guard", function()
     vim.fn.executable = function()
       return 1
     end
-    vim.system = function(argv, opts)
-      calls[#calls + 1] = { argv = argv, opts = opts }
+    vim.system = function(argv, opts, on_exit)
+      calls[#calls + 1] = { argv = argv, opts = opts, on_exit = on_exit }
+      if on_exit then
+        -- the process "exits" when the test flushes the scheduled callbacks
+        scheduled[#scheduled + 1] = function()
+          on_exit(response)
+        end
+      end
       return {
         wait = function()
           return response
@@ -49,6 +56,9 @@ describe("Kitty completion connection guard", function()
     end
     vim.schedule = function(callback)
       scheduled[#scheduled + 1] = callback
+    end
+    vim.defer_fn = function(callback, ms)
+      deferred[#deferred + 1] = { callback = callback, ms = ms }
     end
     vim.notify = function(message)
       notifications[#notifications + 1] = message
@@ -62,6 +72,7 @@ describe("Kitty completion connection guard", function()
     vim.uv.hrtime = originals.hrtime
     vim.fn.executable = originals.executable
     vim.schedule = originals.schedule
+    vim.defer_fn = originals.defer_fn
     vim.notify = originals.notify
     vim.env.TMUX = environment.TMUX
     vim.env.KITTY_WINDOW_ID = environment.KITTY_WINDOW_ID
@@ -175,18 +186,103 @@ describe("Kitty completion connection guard", function()
     assert.equals(0, #notifications)
   end)
 
-  it("schedules window reads outside the upstream libuv timer callback", function()
-    local received
-    local instance = {
-      config = {},
-      get_text = function(self, wid)
-        received = { self, wid }
-      end,
-    }
-    completion.attach(instance)
-    instance:get_text(42)
-    assert.is_nil(received)
-    flush()
-    assert.same({ instance, 42 }, received)
+  describe("window reads and updates", function()
+    local added, loaded
+
+    --- A Completions stand-in that records its items
+    local function completions()
+      local set = { items = {} }
+      function set.set_item_lifetime() end
+      function set.add(_, item)
+        set.items[#set.items + 1] = { obj = item }
+      end
+      return set
+    end
+
+    before_each(function()
+      added = {}
+      loaded = {
+        completions = package.loaded["cmp_kitty.completions"],
+        os_window = package.loaded["cmp_kitty.os_window"],
+      }
+      package.loaded["cmp_kitty.completions"] = { new = completions }
+      kitty.config =
+        { extent = "all", completion_item_lifetime = 1, window_polling_period = 100, min_update_restart_period = 2 }
+      kitty.matcher = {
+        match = function(_, obj)
+          return obj
+        end,
+      }
+      kitty.items = {
+        add = function(_, item)
+          added[#added + 1] = item.label
+        end,
+        check = function() end,
+      }
+    end)
+
+    after_each(function()
+      package.loaded["cmp_kitty.completions"] = loaded.completions
+      package.loaded["cmp_kitty.os_window"] = loaded.os_window
+    end)
+
+    it("reads a window's text without waiting on kitty", function()
+      response = { code = 0, stdout = "alpha beta", stderr = "" }
+      kitty:get_text(42)
+
+      assert.is_function(calls[1].on_exit)
+      assert.same(
+        { "kitty", "@", "--to", "unix:@kitty-old", "get-text", "--match", "id:42", "--extent", "all" },
+        calls[1].argv
+      )
+      assert.same({}, added)
+      flush()
+      flush()
+      assert.same({ "alpha", "beta" }, added)
+    end)
+
+    it("lists windows without waiting, then reads each matching one a polling period apart", function()
+      local function node(children)
+        return {
+          match = function()
+            return true
+          end,
+          items = children,
+        }
+      end
+      package.loaded["cmp_kitty.os_window"] = {
+        new = function()
+          local tab = node()
+          tab.windows = { items = { [{ id = 7, match = tab.match }] = true } }
+          return { match = tab.match, tabs = { items = { [tab] = true } } }
+        end,
+      }
+      local read = {}
+      kitty.get_text = function(_, wid)
+        read[#read + 1] = wid
+      end
+      response = { code = 0, stdout = '[{"id":1}]', stderr = "" }
+
+      kitty:update()
+
+      assert.is_true(kitty.update_hold)
+      assert.is_function(calls[1].on_exit)
+      assert.equals(2000, deferred[1].ms)
+      flush()
+      flush()
+      assert.equals(100, deferred[2].ms)
+      deferred[2].callback()
+      assert.same({ 7 }, read)
+      deferred[1].callback()
+      assert.is_false(kitty.update_hold)
+    end)
+
+    it("makes no request while backing off", function()
+      execute()
+      kitty:get_text(1)
+      kitty:update()
+
+      assert.equals(1, #calls)
+    end)
   end)
 end)
