@@ -20,7 +20,6 @@ return {
     cmd = "Jot",
     opts = {},
     keys = {
-      { "<leader>ji", "<cmd>Jot index<cr>", desc = "Index" },
       { "<leader>jd", "<cmd>Jot today<cr>", desc = "Today's note" },
       { "<leader>jy", "<cmd>Jot yesterday<cr>", desc = "Yesterday's note" },
       { "<leader>jm", "<cmd>Jot tomorrow<cr>", desc = "Tomorrow's note" },
