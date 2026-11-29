@@ -68,13 +68,6 @@ M.on_attach = function(client, _)
   if disable_formatting_clients[client.name] then
     client.server_capabilities.document_formatting = false
   end
-
-  local status_ok, illuminate = pcall(require, "illuminate")
-  if not status_ok then
-    return
-  end
-
-  illuminate.on_attach(client)
 end
 
 return M
