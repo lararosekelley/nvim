@@ -1,7 +1,7 @@
 --- Browse and search help docs, keymaps, LSP symbols, diagnostics, git, files, and more
 ---
 --- Author: @lararosekelley
---- Last Modified: August 27th, 2025
+--- Last Modified: November 29th, 2026
 
 local Snacks = require("snacks")
 local icons = require("config.icons").icons.whichkey
@@ -81,7 +81,8 @@ return {
       bigfile = { enabled = true },
       dashboard = { enabled = true },
       explorer = { enabled = true },
-      image = { enabled = true },
+      -- render-markdown renders LaTeX math itself
+      image = { enabled = true, math = { enabled = false } },
       indent = { enabled = true },
       input = { enabled = true },
       notifier = {
@@ -396,11 +397,10 @@ return {
         desc = "Goto Declaration",
       },
       {
-        "gr",
+        "gR",
         function()
           Snacks.picker.lsp_references()
         end,
-        nowait = true,
         desc = "References",
       },
       {
