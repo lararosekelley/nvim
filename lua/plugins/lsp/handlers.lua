@@ -1,7 +1,7 @@
 --- Utility functions and handlers for LSP servers
 ---
 --- Author: @lararosekelley
---- Last Modified: September 7th, 2025
+--- Last Modified: November 29th, 2026
 
 local icons = require("config.icons").icons
 
@@ -15,6 +15,9 @@ end
 M.capabilities = vim.lsp.protocol.make_client_capabilities()
 M.capabilities.textDocument.completion.completionItem.snippetSupport = true
 M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
+
+-- the unwrapped vim.lsp.buf functions, so rerunning setup does not wrap twice
+local lsp_floats = {}
 
 M.setup = function()
   vim.diagnostic.config({
@@ -49,13 +52,14 @@ M.setup = function()
     },
   })
 
-  vim.lsp.handlers["textDocument/hover"] = vim.lsp.with(vim.lsp.handlers.hover, {
-    border = "rounded",
-  })
+  -- rounded borders on the hover and signature help floats only
+  for _, name in ipairs({ "hover", "signature_help" }) do
+    lsp_floats[name] = lsp_floats[name] or vim.lsp.buf[name]
 
-  vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, {
-    border = "rounded",
-  })
+    vim.lsp.buf[name] = function(config)
+      return lsp_floats[name](vim.tbl_extend("keep", config or {}, { border = "rounded" }))
+    end
+  end
 end
 
 M.on_attach = function(client, _)

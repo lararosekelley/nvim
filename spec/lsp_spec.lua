@@ -29,6 +29,24 @@ describe("lsp.lsp_augroup", function()
   end)
 end)
 
+describe("lsp.drop_unknown_filetypes", function()
+  it("keeps the filetypes Neovim knows and drops the rest", function()
+    vim.lsp.config("spec_probe", { filetypes = { "lua", "not-a-filetype", "yaml.gitlab" } })
+
+    lsp.drop_unknown_filetypes({ "spec_probe" })
+
+    assert.same({ "lua" }, vim.lsp.config.spec_probe.filetypes)
+  end)
+
+  it("skips servers without a config or filetypes", function()
+    vim.lsp.config("spec_probe_bare", { cmd = { "true" } })
+
+    lsp.drop_unknown_filetypes({ "spec_probe_bare", "spec_probe_missing" })
+
+    assert.is_nil(vim.lsp.config.spec_probe_bare.filetypes)
+  end)
+end)
+
 describe("lsp.lsp_format", function()
   local received
   local original_format

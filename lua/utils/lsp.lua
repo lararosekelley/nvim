@@ -1,7 +1,7 @@
 --- LSP-specific utility functions for Neovim configuration
 ---
 --- Author: @lararosekelley
---- Last Modified: October 4th, 2026
+--- Last Modified: November 29th, 2026
 
 local M = {}
 
@@ -124,6 +124,68 @@ M.ts_native_bin = function(root)
   end
 
   return vim.fn.executable("tsgo") == 1 and "tsgo" or nil
+end
+
+--- Filetypes Neovim can assign, the same set `:checkhealth vim.lsp` checks against
+---
+--- @return table<string, true>
+local function known_filetypes()
+  local known = {}
+
+  local function add(value)
+    local ft = type(value) == "table" and value[1] or value
+
+    if type(ft) == "string" then
+      known[ft] = true
+    end
+  end
+
+  for _, ft in ipairs(vim.fn.getcompletion("", "filetype")) do
+    known[ft] = true
+  end
+
+  local registry = vim.filetype.inspect()
+
+  for _, value in pairs(registry.extension) do
+    add(value)
+  end
+
+  for _, value in pairs(registry.filename) do
+    add(value)
+  end
+
+  for _, mappings in pairs(registry.pattern) do
+    for _, value in pairs(mappings) do
+      add(value)
+    end
+  end
+
+  return known
+end
+
+--- Remove filetypes Neovim never assigns from the given servers' configs
+---
+--- nvim-lspconfig's defaults list filetypes from other editors, such as `erb` or
+--- `yaml.gitlab`, which can never match a buffer.
+---
+--- @param servers string[]
+--- @return nil
+M.drop_unknown_filetypes = function(servers)
+  local known = known_filetypes()
+
+  for _, server in ipairs(servers) do
+    local config = vim.lsp.config[server]
+
+    if config and config.filetypes then
+      local filetypes = vim.tbl_filter(function(ft)
+        return known[ft]
+      end, config.filetypes)
+
+      if #filetypes < #config.filetypes then
+        vim.lsp.config(server, { filetypes = filetypes })
+      end
+    end
+  end
 end
 
 --- Only format with none-ls

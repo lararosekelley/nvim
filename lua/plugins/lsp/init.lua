@@ -1,7 +1,7 @@
 --- LSP configuration
 ---
 --- Author: @lararosekelley
---- Last Modified: October 4th, 2026
+--- Last Modified: November 29th, 2026
 
 local icons = require("config.icons").icons
 local lsp_format = require("utils.lsp").lsp_format
@@ -132,6 +132,13 @@ return {
         "stylua",
       },
     },
+    config = function(_, opts)
+      local installer = require("mason-tool-installer")
+
+      installer.setup(opts)
+      -- the plugin starts installing on VimEnter, which has passed by VeryLazy
+      installer.run_on_start()
+    end,
   },
   -- language server installer
   {
@@ -216,6 +223,10 @@ return {
         })
         vim.lsp.enable("qmlls")
       end
+
+      require("utils.lsp").drop_unknown_filetypes(
+        vim.list_extend(vim.list_extend({ "qmlls" }, lsp_servers), mason_lspconfig.get_installed_servers())
+      )
     end,
   },
   -- SchemaStore catalog for jsonls and yamlls
