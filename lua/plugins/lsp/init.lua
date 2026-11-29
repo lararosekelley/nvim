@@ -47,9 +47,7 @@ return {
           prefer_local = ".venv/bin",
         }),
         require("utils.kubernetes").kube_linter_source(),
-        diagnostics.markdownlint_cli2.with({
-          extra_filetypes = { "vimwiki" },
-        }),
+        diagnostics.markdownlint_cli2,
         diagnostics.sqlfluff.with({
           extra_args = { "--dialect", "postgres" }, -- prefer postgresql
         }),
@@ -61,10 +59,8 @@ return {
           prefer_local = ".venv/bin",
         }),
         formatting.google_java_format,
-        formatting.prettierd.with({
-          -- not toml: prettier has no TOML parser without a plugin; taplo checks it instead
-          extra_filetypes = { "vimwiki" },
-        }),
+        -- not toml: prettier has no TOML parser without a plugin; taplo checks it instead
+        formatting.prettierd,
         -- Qt installs qmlformat outside PATH on Fedora
         formatting.qmlformat.with({
           command = vim.fn.exepath("qmlformat") ~= "" and "qmlformat" or "/usr/lib64/qt6/bin/qmlformat",

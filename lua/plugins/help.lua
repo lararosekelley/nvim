@@ -30,7 +30,7 @@ return {
           { "<leader>S", group = "Scratch", icon = { icon = icons.scratch, color = "pink" } },
           { "<leader>t", group = "Terminal", icon = { icon = icons.terminal, color = "green" } },
           { "<leader>T", group = "Splits", icon = { icon = icons.splits, color = "cyan" } },
-          { "<leader>W", group = "Wiki", icon = { icon = icons.wiki, color = "orange" } },
+          { "<leader>j", group = "Jot", icon = { icon = icons.notes, color = "orange" } },
           { "d", group = "Delete", icon = { icon = icons.delete, color = "red" } },
           { "[", group = "Prev", icon = { icon = icons.prev, color = "blue" } },
           { "]", group = "Next", icon = { icon = icons.next, color = "blue" } },

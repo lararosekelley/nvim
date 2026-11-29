@@ -36,7 +36,7 @@ return {
       terminal = " ",
       ui = "󰙵 ",
       higharc = "󰏗 ",
-      wiki = " ",
+      notes = " ",
     },
     misc = {
       dots = "󱗼 ",

@@ -14,7 +14,6 @@ return {
     "quarto",
     "rmd",
     "context",
-    "vimwiki",
   },
   settings = {
     ltex = {

@@ -1,7 +1,7 @@
 --- Coding assistants and project management
 ---
 --- Author: @lararosekelley
---- Last Modified: August 27th, 2025
+--- Last Modified: November 29th, 2026
 
 return {
   {
@@ -11,7 +11,7 @@ return {
       -- order matters here
       detection_methods = { "pattern", "lsp" },
       -- package.json omitted to avoid defining a project in every Yarn workspace
-      patterns = { ".git", ".hg", ".svn", ".bzr", "Makefile", ".wikiroot", "pyproject.toml" },
+      patterns = { ".git", ".hg", ".svn", ".bzr", "Makefile", ".jot", "pyproject.toml" },
       -- set to true to print message on project detection
       silent_chdir = true,
       scope_chdir = "win",
