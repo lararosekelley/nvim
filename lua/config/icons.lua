@@ -2,7 +2,7 @@
 --- a nerd font being installed.
 ---
 --- Author: @lararosekelley
---- Last Modified: August 29th, 2025
+--- Last Modified: November 29th, 2026
 
 return {
   icons = {
@@ -19,7 +19,6 @@ return {
       quit = "󰩈 ",
     },
     whichkey = {
-      ai = "󱙺 ",
       delete = " ",
       diagnostics = "󱖫 ",
       find = "󰥨 ",
