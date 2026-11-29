@@ -114,8 +114,6 @@ For terminal image previews:
 
 - `chafa`
 - [viu](https://github.com/atanunq/viu)
-- [tectonic](https://tectonic-typesetting.github.io) (or `pdflatex`), for
-  rendering LaTeX math in snacks.nvim images
 
 When Neovim is next opened, plugins will be installed and configured automatically.
 

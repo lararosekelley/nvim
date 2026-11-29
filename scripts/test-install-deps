@@ -22,7 +22,7 @@ done
 all_tools=(
   nvim cc c++ make git curl wget gzip tar go javac julia lua luarocks node npm ruby
   gem php composer python3 pipx cargo fd fzf rg lazygit lldb tmux tree-sitter
-  chafa just viu stylua tectonic vale markdownlint-cli2 mmdc yarn
+  chafa just viu stylua vale markdownlint-cli2 mmdc yarn
   prettierd black flake8 sqlfluff latex2text google-java-format pyenv
 )
 

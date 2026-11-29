@@ -115,7 +115,6 @@ packages=(
   "just just just"
   "viu - viu"
   "stylua - stylua"
-  "tectonic - tectonic"
   "vale - vale"
   "markdownlint-cli2 - markdownlint-cli2"
   "mmdc - mermaid-cli"
@@ -169,7 +168,7 @@ else
 fi
 
 # Arch packages these; elsewhere, build them with cargo
-for crate in viu stylua tectonic; do
+for crate in viu stylua; do
   have "$crate" && continue
   [ "$distro" = arch ] && continue
   if have cargo; then
