@@ -18,7 +18,7 @@
   "gitsigns.nvim": { "branch": "main", "commit": "166c03131e6a3528f692dd89f37668d991f17baa" },
   "helm-ls.nvim": { "branch": "main", "commit": "20df43509b02a3ce3c6b3eee254d6e2bffa9a370" },
   "higharc.nvim": { "branch": "main", "commit": "0fa82d88a90b33303023b93cdbd15d8eda40e391" },
-  "jot.nvim": { "branch": "main", "commit": "f229af8c6aafb69c13a4aec01dc6466bf62c31ea" },
+  "jot.nvim": { "branch": "main", "commit": "a8515f4587fced2e7f37b8168ea37f894b9eb8f0" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },
   "lazydev.nvim": { "branch": "main", "commit": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d" },
   "lualine.nvim": { "branch": "master", "commit": "221ce6b2d999187044529f49da6554a92f740a96" },
