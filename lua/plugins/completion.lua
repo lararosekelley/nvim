@@ -1,7 +1,7 @@
 --- Autocompletion configuration for Neovim using nvim-cmp and various sources
 ---
 --- Author: @lararosekelley
---- Last Modified: August 27th, 2025
+--- Last Modified: November 29th, 2026
 ---
 --- Bugs: https://github.com/folke/noice.nvim/issues/1142
 
@@ -17,14 +17,6 @@ return {
       "hrsh7th/cmp-emoji",
       "garyhurtz/cmp_kitty",
       "hrsh7th/cmp-cmdline",
-      {
-        "MattiasMTS/cmp-dbee",
-        dependencies = {
-          { "kndndrj/nvim-dbee" },
-        },
-        ft = "sql",
-        opts = {}, -- needed
-      },
       {
         "garymjr/nvim-snippets",
         opts = {
@@ -66,7 +58,6 @@ return {
           { name = "snippets" },
           { name = "path" },
           { name = "emoji" },
-          { name = "cmp-dbee" },
           { name = "kitty" },
           { name = "buffer" },
           { name = "lazydev", group_index = 0 }, -- skip loading LuaLS completions
