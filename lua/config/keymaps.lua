@@ -1,7 +1,7 @@
 --- Keymaps that don't depend on plugins
 ---
 --- Author: @lararosekelley
---- Last Modified: August 27th, 2025
+--- Last Modified: November 29th, 2026
 
 local map = require("utils").map
 local spelling = require("utils.spelling")
@@ -61,13 +61,8 @@ map("n", "<leader>h", "<C-w>n", { desc = "New horizontal split" })
 map("n", "<S-u>", "gT")
 map("n", "<S-i>", "gt")
 
--- clear highlighting with enter
-map("n", "<CR>", ":noh<CR><CR>")
-
--- search with tab
-map("n", "<Tab>", function()
-  vim.api.nvim_feedkeys("/", "n", false)
-end, { nowait = true })
+-- clear search highlighting with escape, leaving enter to its default and to jot.nvim's notes
+map("n", "<Esc>", "<Cmd>nohlsearch<CR><Esc>", { desc = "Clear search highlighting" })
 
 -- close tabs to the right
 map("n", "<leader>X", ":.+1,$tabdo :q<CR>", { desc = "Close all tabs to the right" })
