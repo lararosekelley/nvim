@@ -101,7 +101,7 @@ return {
         sources = sources,
         on_attach = function(client, bufnr)
           -- https://github.com/nvimtools/none-ls.nvim/wiki/Avoiding-LSP-formatting-conflicts
-          if client.supports_method("textDocument/formatting") then
+          if client:supports_method("textDocument/formatting") then
             vim.api.nvim_clear_autocmds({ group = lsp_augroup, buffer = bufnr })
             vim.api.nvim_create_autocmd("BufWritePre", {
               group = lsp_augroup,

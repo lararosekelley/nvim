@@ -33,7 +33,7 @@ M.lsp_servers = {
   "tailwindcss",
   "terraformls",
   "ts_ls",
-  "tsgo",
+  "tsc",
   "vimls",
   "yamlls",
 }
@@ -108,7 +108,8 @@ end
 ---
 --- Prefers the project's own copy, since a repo pins its compiler: the released
 --- `typescript` package publishes it as `tsc`, `@typescript/native-preview` as
---- `tsgo`. Falls back to the `tsgo` mason installs.
+--- `tsgo`. Falls back to the first TypeScript 7 `tsc` or `tsgo` on the PATH, such as
+--- the ones mason installs.
 ---
 --- @param root string|nil
 --- @return string|nil
@@ -123,7 +124,15 @@ M.ts_native_bin = function(root)
     end
   end
 
-  return vim.fn.executable("tsgo") == 1 and "tsgo" or nil
+  for _, name in ipairs({ "tsc", "tsgo" }) do
+    local bin = vim.fn.exepath(name)
+
+    if bin ~= "" and ts_bin_major(bin) >= 7 then
+      return bin
+    end
+  end
+
+  return nil
 end
 
 --- Filetypes Neovim can assign, the same set `:checkhealth vim.lsp` checks against

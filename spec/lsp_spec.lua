@@ -143,6 +143,19 @@ describe("lsp.ts_native_bin", function()
 
     assert.not_equals(root .. "/node_modules/.bin/tsc", lsp.ts_native_bin(root))
   end)
+
+  it("falls back to a TypeScript 7 binary on the PATH, skipping older ones", function()
+    local path = vim.env.PATH
+
+    fake_bin("tsc", "5.9.3")
+    fake_bin("tsgo", "7.0.0-dev.1")
+    vim.env.PATH = root .. "/node_modules/.bin"
+
+    local bin = lsp.ts_native_bin(nil)
+
+    vim.env.PATH = path
+    assert.equals(root .. "/node_modules/.bin/tsgo", bin)
+  end)
 end)
 
 describe("lsp.lspconfig_defaults", function()
@@ -172,7 +185,7 @@ describe("lsp.lspconfig_defaults", function()
   end)
 
   it("reads the file rather than the merged config, so wrapping stays idempotent", function()
-    -- the ts_ls and tsgo settings wrap the upstream root_dir; were this the merged
+    -- the ts_ls and tsc settings wrap the upstream root_dir; were this the merged
     -- config it would hand back our own wrapper and recurse
     vim.lsp.config(server, { cmd = { "ours" } })
 

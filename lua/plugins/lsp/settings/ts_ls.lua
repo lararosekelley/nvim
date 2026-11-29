@@ -1,8 +1,8 @@
 --- typescript-language-server, for projects still on a JS TypeScript
 ---
 --- It spawns `<typescript>/lib/tsserver.js`, which TypeScript 7 and the
---- `@typescript/typescript6` alias no longer ship. Projects on those get tsgo
---- instead, see settings/tsgo.lua.
+--- `@typescript/typescript6` alias no longer ship. Projects on those get tsc
+--- instead, see settings/tsc.lua.
 
 local lsp = require("utils.lsp")
 
