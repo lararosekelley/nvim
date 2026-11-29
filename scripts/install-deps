@@ -83,6 +83,7 @@ distro=$(detect_distro)
 packages=(
   "nvim neovim neovim"
   "cc gcc gcc"
+  "c++ gcc-c++ gcc"
   "make make make"
   "git git git"
   "curl curl curl"
@@ -112,7 +113,6 @@ packages=(
   "tree-sitter tree-sitter-cli tree-sitter-cli"
   "chafa chafa chafa"
   "just just just"
-  "ueberzugpp - ueberzugpp"
   "viu - viu"
   "stylua - stylua"
   "tectonic - tectonic"
@@ -254,6 +254,31 @@ else
   fi
 fi
 
+# nvim-treesitter dropped norg because its scanner is C++, which tree-sitter's
+# own build no longer compiles; snacks.nvim still wants the parser for images
+step "Treesitter norg parser"
+norg_parser="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/parser/norg.so"
+norg_revision=d7edfaf89198aab652c7a1f0f818196efedaccfb
+build_norg_parser() {
+  local src
+  src=$(mktemp -d) || return 1
+  run git -C "$src" init -q \
+    && run git -C "$src" fetch -q --depth 1 https://github.com/nvim-neorg/tree-sitter-norg "$norg_revision" \
+    && run git -C "$src" checkout -q FETCH_HEAD \
+    && run cc -c -O2 -fPIC -I"$src/src" "$src/src/parser.c" -o "$src/parser.o" \
+    && run c++ -c -O2 -fPIC -I"$src/src" "$src/src/scanner.cc" -o "$src/scanner.o" \
+    && run mkdir -p "$(dirname "$norg_parser")" \
+    && run c++ -shared "$src/parser.o" "$src/scanner.o" -o "$norg_parser"
+  rm -rf "$src"
+}
+if [ -e "$norg_parser" ]; then
+  echo "  norg parser present"
+elif have git && have cc && have c++; then
+  build_norg_parser
+else
+  manual+=("norg parser: install git, gcc and g++, then rerun")
+fi
+
 step "Other tools"
 if ! have google-java-format; then
   if [ "$distro" = arch ] && have paru && confirm "Install google-java-format from the AUR with paru?"; then
@@ -264,9 +289,6 @@ if ! have google-java-format; then
 fi
 if ! have vale; then
   manual+=("vale: https://vale.sh/docs/install")
-fi
-if ! have ueberzugpp; then
-  manual+=("ueberzugpp: https://github.com/jstkdng/ueberzugpp#install")
 fi
 # grep reads a captured list: piping fc-list into grep -q would fail under
 # pipefail once grep exits early

@@ -52,7 +52,8 @@ After installing a Nerd Font, set your terminal emulator to use it.
 
 For full LSP support:
 
-- C (with any compiler, such as `cc`, `clang`, `gcc`, or `zig`)
+- C (with any compiler, such as `cc`, `clang`, `gcc`, or `zig`), and a C++
+  compiler (`c++`) for the norg parser, which `install-deps` builds
 - Go
 - Java, as a full JDK with `javac` (a JRE is not enough; on Fedora, install
   `java-<version>-openjdk-devel` for the version `java` points to)
@@ -112,7 +113,6 @@ for configuration options.
 For terminal image previews:
 
 - `chafa`
-- [ueberzugpp](https://github.com/jstkdng/ueberzugpp)
 - [viu](https://github.com/atanunq/viu)
 - [tectonic](https://tectonic-typesetting.github.io) (or `pdflatex`), for
   rendering LaTeX math in snacks.nvim images
